@@ -1,5 +1,8 @@
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+plt.rcParams['pdf.fonttype'] = 42
 
 def _sigmoid(x, center, steepness):
     return 1.0 / (1.0 + np.exp(-steepness * (x - center)))
@@ -68,5 +71,5 @@ ax.set_yticks(np.linspace(0, 1, 11))
 ax.grid(True, alpha=0.25)
 
 plt.tight_layout()
-plt.savefig("decision_regions_spatial_avg.pdf", bbox_inches="tight")
-plt.show()
+plt.savefig("44_sigmoid_spatial.pdf", bbox_inches="tight")
+plt.savefig("44_sigmoid_spatial.png", bbox_inches="tight", dpi=300)

@@ -158,10 +158,10 @@ def calculate_metrics(results):
     real = [r for r in results if r['ground_truth'] == 'real']
     fake = [r for r in results if r['ground_truth'] == 'fake']
 
-    tp = sum(r['predicts_real'] for r in real)
-    fn = len(real) - tp
-    fp = sum(r['predicts_real'] for r in fake)
-    tn = len(fake) - fp
+    tp = sum(not r['predicts_real'] for r in fake)
+    fn = len(fake) - tp
+    fp = sum(not r['predicts_real'] for r in real)
+    tn = len(real) - fp
 
     precision = tp / (tp + fp) if (tp + fp) else 0
     recall = tp / (tp + fn) if (tp + fn) else 0
@@ -307,8 +307,8 @@ def print_report(metrics, action_metrics, category_metrics, analyzer_metrics, re
 
     print(f"\n--- Confusion Matrix ---")
     print(f"               Pred REAL  Pred FAKE")
-    print(f"  Actual REAL   {metrics['tp']:5d}      {metrics['fn']:5d}")
-    print(f"  Actual FAKE   {metrics['fp']:5d}      {metrics['tn']:5d}")
+    print(f"  Actual REAL   {metrics['tn']:5d}      {metrics['fp']:5d}")
+    print(f"  Actual FAKE   {metrics['fn']:5d}      {metrics['tp']:5d}")
 
     print(f"\n--- Scores (mean ± std) ---")
     print(f"  Real: {_fmt(metrics['real_score_stats'])}  (n={metrics['real_score_stats']['n']})")
@@ -435,7 +435,7 @@ def generate_graphs(results, metrics, action_metrics, action_metrics_spatial, ca
     draw_graphs.metrics_summary(metrics, roc_auc, eer, output_dir / "53_metrics_summary.png")
     draw_graphs.confusion_matrix(metrics, output_dir / "54_confusion_matrix.png")
     draw_graphs.scores_by_category(action_metrics, output_dir / "55a_scores_by_category.png", category_labels=CATEGORY_LABELS)
-    #draw_graphs.scores_by_category(action_metrics_spatial, output_dir / "55b_spatial_avg_by_category.png", score_label='Average Score', title='Average Score by Category', category_labels=CATEGORY_LABELS)
+    draw_graphs.scores_by_category(action_metrics_spatial, output_dir / "55b_spatial_avg_by_category.png", score_label='Average Score', title='Average Score by Category', category_labels=CATEGORY_LABELS)
     draw_graphs.scores_by_action(action_metrics, output_dir / "56a_scores_by_action_single.png", complex_only=False)
     draw_graphs.scores_by_action(action_metrics, output_dir / "56b_scores_by_action_complex.png", complex_only=True)
     draw_graphs.scores_by_dfm(results, output_dir / "57a_scores_by_dfm.png")

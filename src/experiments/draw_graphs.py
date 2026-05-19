@@ -9,6 +9,7 @@ import seaborn as sns
 from pathlib import Path
 
 sns.set_theme(style='whitegrid', palette='muted')
+plt.rcParams['pdf.fonttype'] = 42  # embed font in PDF for clean text selection
 
 _src_dir = str(Path(__file__).resolve().parent.parent)
 if _src_dir not in sys.path:
@@ -81,14 +82,15 @@ def _style_axes(ax, title=None, xlabel=None, ylabel=None):
 
 def _save(fig, path):
     fig.tight_layout()
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, dpi=300)
+    fig.savefig(path.with_suffix('.pdf'))
     plt.close(fig)
-    print(f"  Saved: {path.name}")
+    print(f"  Saved: {path.name} (+ .pdf)")
 
 
 def confusion_matrix(metrics, path):
     counts = pd.DataFrame(
-        [[metrics['tp'], metrics['fn']], [metrics['fp'], metrics['tn']]],
+        [[metrics['tn'], metrics['fp']], [metrics['fn'], metrics['tp']]],
         index=['Actual Real', 'Actual Fake'],
         columns=['Predicted Real', 'Predicted Fake'],
     )
@@ -229,7 +231,8 @@ def scores_by_action(action_metrics, path, score_label='Deepfake Score',
         df['action'].unique(),
         key=lambda a: (_ACTION_RANK.get(a, 999), a),
     )
-    fig, ax = plt.subplots(figsize=(12, max(6, len(action_order) * 0.85)))
+    row_height = 1.00 if complex_only is True else 0.90
+    fig, ax = plt.subplots(figsize=(12, max(6, len(action_order) * row_height)))
     _boxstrip(df, 'action', action_order, ax)
     _style_axes(ax, title=title or default_title, xlabel=score_label, ylabel='Action')
     ax.set_xlim(-0.001, 1.001)
@@ -289,7 +292,7 @@ def scores_by_dfm(results, path, calibration_category='calibration'):
     real_present = 'Real' in df['Model'].unique()
     model_order = (['Real'] if real_present else []) + dfm_models
     palette = {'Passive': '#3498db', 'Active': '#e67e22'}
-    fig, ax = plt.subplots(figsize=(12, max(6, len(model_order) * 0.95)))
+    fig, ax = plt.subplots(figsize=(12, max(6, len(model_order) * 1.2)))
     common = dict(data=df, y='Model', x='Score', hue='Group',
                   hue_order=['Passive', 'Active'], palette=palette,
                   order=model_order, orient='h', ax=ax)
@@ -328,7 +331,7 @@ def scores_by_ff(results, path, calibration_category='calibration'):
     real_present = 'Real' in df['Model'].unique()
     model_order = (['Real'] if real_present else []) + ff_models
     palette = {'Passive': '#3498db', 'Active': '#e67e22'}
-    fig, ax = plt.subplots(figsize=(12, max(6, len(model_order) * 0.95)))
+    fig, ax = plt.subplots(figsize=(12, max(6, len(model_order) * 1.2)))
     common = dict(data=df, y='Model', x='Score', hue='Group',
                   hue_order=['Passive', 'Active'], palette=palette,
                   order=model_order, orient='h', ax=ax)
