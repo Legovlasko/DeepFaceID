@@ -117,7 +117,16 @@ python src/run.py --no-live --input-video video.mp4 --no-saving-output
 
 MIT License - see [LICENSE](LICENSE) file for details
 
-## Author
+## Credits
+
+The original [DeepFaceID](https://github.com/daviddrtil/DeepFaceID) was developed by David Drtil.
+
+This fork is maintained by Štefan Ftorek for a bachelor’s thesis
+focused on improving the verification interface and usability.
+
+## Authors
 
 David Drtil
+@ Brno University of Technology<br>
+Štefan Ftorek 
 @ Brno University of Technology
