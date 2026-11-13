@@ -207,6 +207,7 @@ marimo/_lsp/
 __marimo__/
 
 # Local files
+node_modules/
 /src/outputs/
 /src/experiments/results/
 /src/passive/weights/**
@@ -224,5 +225,5 @@ __marimo__/
 !/src/recordings/fake3.mp4
 !!/src/recordings/fake4_extreme_angles.mp4
 
-cert.pem
-key.pem
+*.pem
+*.pem

@@ -20,7 +20,23 @@ from utils.session_metadata import parse_session_name
 
 
 class LivenessDetectionEngine:
+    """Coordinate frame processing, challenge state, decisions, and output resources.
+
+    Each instance owns its challenge/timer/decision state, preprocessor, and
+    statistics files. Injected detection modules may be shared between web
+    sessions; callers must arrange their reset and exclusive use. run executes
+    on a web engine thread or directly in the offline caller, with passive and
+    identity inference delegated to worker threads.
+    """
     def __init__(self, video_input, output_modules, stop_event, web_output=None, modules=None):
+        """Build an engine from a frame source, output sinks, and a stop event.
+
+        Copy the sink list but retain its objects, source, and event. Reuse an
+        optional (interactive, passive, identity) module tuple without resetting
+        it, or load modules now. web_output optionally receives JSON results.
+        Create fresh session state and open CSV files under settings.config's
+        current output directory; construction returns None and errors propagate.
+        """
         self.video_input = video_input
         self.output_modules = list(output_modules)
         self.stop_event = stop_event
@@ -51,11 +67,23 @@ class LivenessDetectionEngine:
 
     @staticmethod
     def load_modules():
+        """Return new (interactive, passive, identity) runners loaded concurrently.
+
+        Construct all three in a temporary thread pool; inference workers are not
+        started here. Constructor failures propagate after pool shutdown. The web
+        server caches the tuple for reuse rather than loading it per connection.
+        """
         with ThreadPoolExecutor(max_workers=3) as pool:
             futures = [pool.submit(cls) for cls in (InteractiveRunner, PassiveRunner, IdentityTracker)]
             return tuple(f.result() for f in futures)
 
     def _init_video_writer(self, frame):
+        """Start and append a live VideoWriter sized from a BGR frame; return None.
+
+        Use the input FPS and global output settings. Skip offline input or an
+        already initialized writer; disabled saving marks initialization complete
+        without creating one. Writer creation/start failures propagate.
+        """
         if self._video_writer_initialized or not self.video_input.is_live:
             return
         if not settings.config.save_output:
@@ -73,6 +101,12 @@ class LivenessDetectionEngine:
         print(f"VideoWriter initialized: {width}x{height} at {self.video_input.fps:.0f} fps")
 
     def _wait_for_first_frame(self):
+        """Return whether a live source signals connected before engine stop.
+
+        Poll an optional threading.Event once per second on the engine thread;
+        sources without that event return True immediately. Return False when
+        stopped while waiting. This method performs no resource cleanup.
+        """
         connected = getattr(self.video_input, 'connected', None)
         if connected is None:
             return True
@@ -82,6 +116,22 @@ class LivenessDetectionEngine:
         return False
 
     def run(self):
+        """Consume (BGR frame, timestamp_ms, frame_count) tuples until stop or end.
+
+        Start outputs/input, wait for a live frame, then start passive/identity
+        workers. Run interactive inference synchronously, queue background work,
+        and use available results without waiting for frame-matched inference.
+        Score completed holds, advance/reset challenges, and publish each frame's
+        decision before storing final_status; live input ends on pass/fail, while
+        offline input continues. Stop, end-of-stream, or the configured frame limit
+        can end without a final browser result. Return None; queue.Empty retries,
+        while other errors propagate.
+
+        The processing loop's finally writes summary CSV, closes statistics,
+        stops input/workers, and stops outputs in reverse order. Startup and an
+        early stop before the first frame bypass that finally; a summary/cleanup
+        error can skip subsequent cleanup. Interactive models are not closed here.
+        """
         self.video_input.print_video_info()
         self._start_outputs()
         self.video_input.start()
@@ -235,6 +285,15 @@ class LivenessDetectionEngine:
         )
 
     def _send_web_overlay(self, interactive_result, passive_result, identity_result, action, decision, completed, total, overlay):
+        """Build and enqueue the browser's result JSON from frame/decision snapshots.
+
+        action and completed/total reflect the advanced challenge state; progress
+        and overlay's completed_action still describe this frame's interactive
+        result. Include status/text, face detection, nullable scores, and final
+        for pass/fail (including timeout). JavaScript uses final to close the
+        socket. Return None without sending if web_output is absent; otherwise
+        delegate asynchronous delivery without waiting for acknowledgement.
+        """
         if not self.web_output:
             return
         result = {
@@ -257,6 +316,16 @@ class LivenessDetectionEngine:
         self.web_output.put_overlay(result)
 
     def _process_frame(self, frame_count, preprocessed, interactive_result, identity_result, action, completed, total, timeout_failed, t_frame_start=None):
+        """Fuse results and return the decision dict for this processed frame.
+
+        Expect preprocessed['frame'] to be BGR, interactive/optional identity
+        snapshots, the current action and completion counts, and timeout state.
+        Read available passive scores, update decision state/latest-score caches,
+        draw into the frame in place, and send it to sinks (WebOutput ignores it).
+        Repeat prior video frames for skipped live indices, update output counters,
+        write frame statistics, and enqueue browser JSON. t_frame_start optionally
+        measures pipeline time with perf_counter. Sink/statistics errors propagate.
+        """
         passive_result = self.passive_runner.get_passive_result()
         if passive_result is not None:
             self._latest_passive_result = passive_result

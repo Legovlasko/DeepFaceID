@@ -57,6 +57,16 @@ A real-time liveness detection system for remote identity verification that comb
 6. **Import pre-trained weights**
    - Download pre-trained weights from project release and place files into `/src/passive/weights/`
 
+7. **Install mkcert and create local HTTPS certificates**
+   - Install [mkcert](https://github.com/FiloSottile/mkcert#installation). On Windows with Chocolatey, run `choco install mkcert` in an administrator terminal.
+   - From the project root, install the local certificate authority and generate the certificate files expected by the web server:
+   ```bash
+   mkcert -install
+   mkcert -cert-file src/cert.pem -key-file src/key.pem localhost 127.0.0.1 ::1
+   ```
+   - For access from another device, append the server's LAN IP address (for example, `192.168.1.100`) to the generation command and install the `rootCA.pem` from `mkcert -CAROOT` on that device as a trusted certificate authority. Regenerate the certificate if the IP address changes. Never share `rootCA-key.pem`.
+   - `src/cert.pem` and `src/key.pem` are ignored by Git and must be generated locally.
+
 ---
 
 ## Usage
@@ -69,7 +79,7 @@ Start the real-time verification system with web interface:
 python src/run.py
 ```
 
-The system runs in live mode with debug overlays enabled by default. Access the web interface at `http://<your-ip>:27027`
+The system runs in live mode with debug overlays enabled by default. Access the web interface at `https://localhost:27027` (or `https://<your-ip>:27027` if that IP address was included in the certificate).
 
 **Custom Configuration:**
 ```bash
@@ -110,6 +120,21 @@ python src/run.py --no-live --input-video video.mp4 --no-saving-output
 - `--frame-sampling N`: Save every N-th processed frame as JPEG (default: 30)
 - `--max-frames N`: Limit processing to N frames for quick tests
 - `--no-saving-output`: Disable output video and frame saving
+
+---
+
+## Frontend development
+
+The browser source is `src/web/frontend/app.ts`. With Node.js and npm installed, run these commands from the project root:
+
+```bash
+npm ci
+npm run build
+```
+
+Use `npm run watch` to rebuild automatically while editing. The TypeScript compiler checks the source in strict mode and writes `src/web/static/app.js`. Commit both the TypeScript source and the generated JavaScript when making frontend changes.
+
+The generated `app.js` remains tracked, so running the application from a fresh clone does not require Node.js or a frontend build. The launch command remains `python src/run.py`.
 
 ---
 
