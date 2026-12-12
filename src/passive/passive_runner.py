@@ -1,3 +1,15 @@
+"""
+Original author: David Drtil
+Original project: DeepFaceID
+License: MIT
+
+Modified by: Štefan Ftorek, 2026
+Future Modifications:
+- Configurable detector selection
+- Dynamic analyzer initialization
+- Generalized result collection
+"""
+
 import random
 import time
 import torch

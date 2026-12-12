@@ -227,3 +227,7 @@ node_modules/
 
 *.pem
 *.pem
+
+# misc
+requirements-home.txt
+*.zip

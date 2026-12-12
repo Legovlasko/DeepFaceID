@@ -1,6 +1,7 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from passive.detector_profiles import BASELINE_PROFILE, DETECTOR_PROFILES, DetectorProfile
 from utils.path_helper import PathHelper
 
 # Global instance
@@ -22,6 +23,7 @@ class PipelineConfig:
     max_frames: int | None
     web_host: str
     web_port: int
+    detector_profile: DetectorProfile
 
     base_frame_width: int = 1920
     base_frame_height: int = 1080
@@ -31,6 +33,13 @@ class PipelineConfig:
 
 def initialize_config(args):
     global config
+
+    profile = DETECTOR_PROFILES[args.detector_profile]
+    if profile != BASELINE_PROFILE:
+        raise ValueError(
+            f"Detector profile '{profile.name}' is not implemented yet. "
+            f"Use --detector-profile {BASELINE_PROFILE.name}."
+        )
 
     if args.live:
         output_dir = Path(args.output_root_dir)
@@ -54,6 +63,7 @@ def initialize_config(args):
         max_frames=args.max_frames,
         web_host=args.web_host,
         web_port=args.web_port,
+        detector_profile=profile,
     )
 
 def set_output_dir(output_dir, deepfake_label):

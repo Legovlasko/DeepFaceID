@@ -1,3 +1,13 @@
+"""
+Original author: David Drtil
+Original project: DeepFaceID
+License: MIT
+
+Modified by: Štefan Ftorek, 2026
+Modifications:
+- Arguments for specifying the detector profile
+"""
+
 import argparse
 import traceback
 import threading
@@ -8,6 +18,7 @@ from utils.signal_helper import install_sigint_handler
 from core.liveness_detection_engine import LivenessDetectionEngine
 from core.video_writer import VideoWriter
 from preprocessing.static_video_loader import StaticVideoLoader
+from passive.detector_profiles import BASELINE_PROFILE, DETECTOR_PROFILES
 from web.web_server import WebServer
 from web.web_socket_input import WebSocketInput
 from web.web_output import WebOutput
@@ -29,9 +40,21 @@ if __name__ == "__main__":
 
     parser.add_argument("--web-host", type=str, default="127.0.0.1", help="WebUI IP address.")
     parser.add_argument("--web-port", type=int, default=27027, help="WebUI port.")
+    
+    # Register the argument for switching detector profiles
+    parser.add_argument(
+        "--detector-profile", 
+        type=str, 
+        default=BASELINE_PROFILE.name, 
+        choices=DETECTOR_PROFILES.keys(), 
+        help="Name of the chosen detector profile"
+    )
 
     args = parser.parse_args()
-    settings.initialize_config(args)
+    try:
+        settings.initialize_config(args)
+    except ValueError as error:
+        parser.error(str(error))
 
     stop_event = threading.Event()
     log_filter = LogFilter()
