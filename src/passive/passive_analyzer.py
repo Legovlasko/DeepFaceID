@@ -1,3 +1,11 @@
+"""
+Original author: David Drtil
+Modifications by: Štefan Ftorek, 2026:
+- Standardized device attribute in PassiveAnalyzer abstract class
+"""
+
+
+
 import queue
 import threading
 from abc import ABC, abstractmethod
@@ -16,7 +24,11 @@ class AnalyzerResult:
 
 
 class PassiveAnalyzer(ABC):
-    def __init__(self, queue_size):
+    # Configurable attributes
+    DEFAULT_QUEUE_SIZE: int
+    
+    def __init__(self, queue_size, device) -> None:
+        self.device = device
         self.input_queue = LiveVideoQueue(maxsize=queue_size)
         self.latest_score = None
         self.latest_frame = None

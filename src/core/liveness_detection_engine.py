@@ -1,3 +1,12 @@
+"""
+Original author: David Drtil
+
+Modified by: Štefan Ftorek, 2026:
+- Injected DetectorProfile into the PassiveRunner instance
+"""
+
+
+
 import time
 import queue
 from concurrent.futures import ThreadPoolExecutor
@@ -74,7 +83,12 @@ class LivenessDetectionEngine:
         server caches the tuple for reuse rather than loading it per connection.
         """
         with ThreadPoolExecutor(max_workers=3) as pool:
-            futures = [pool.submit(cls) for cls in (InteractiveRunner, PassiveRunner, IdentityTracker)]
+            futures = [
+                pool.submit(InteractiveRunner),
+                pool.submit(PassiveRunner, settings.config.detector_profile),
+                pool.submit(IdentityTracker)
+            ]
+            
             return tuple(f.result() for f in futures)
 
     def _init_video_writer(self, frame):

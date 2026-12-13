@@ -1,11 +1,16 @@
+"""
+Original Author: David Drtil
+
+Modified by: Štefan Ftorek, 2026:
+- Added the DetectorProfile value to config
+"""
+
+
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from passive.detector_profiles import BASELINE_PROFILE, DETECTOR_PROFILES, DetectorProfile
 from utils.path_helper import PathHelper
-
-# Global instance
-config = None
 
 
 @dataclass(frozen=True)
@@ -23,6 +28,7 @@ class PipelineConfig:
     max_frames: int | None
     web_host: str
     web_port: int
+    # Added detector profile to config
     detector_profile: DetectorProfile
 
     base_frame_width: int = 1920
@@ -31,13 +37,16 @@ class PipelineConfig:
     input_queue_size: int = 30
     deepfake_label: str | None = None
 
+# Global instance
+config: PipelineConfig | None = None
+
 def initialize_config(args):
     global config
 
     profile = DETECTOR_PROFILES[args.detector_profile]
     if profile != BASELINE_PROFILE:
         raise ValueError(
-            f"Detector profile '{profile.name}' is not implemented yet. "
+            f"Detector profile '{profile.name}' is not implemented yet."
             f"Use --detector-profile {BASELINE_PROFILE.name}."
         )
 
@@ -63,7 +72,7 @@ def initialize_config(args):
         max_frames=args.max_frames,
         web_host=args.web_host,
         web_port=args.web_port,
-        detector_profile=profile,
+        detector_profile=profile, # Register the chosen detector profile in the config
     )
 
 def set_output_dir(output_dir, deepfake_label):
