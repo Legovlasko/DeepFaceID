@@ -14,11 +14,8 @@ import torch
 from collections import deque
 from dataclasses import dataclass
 from passive.passive_analyzer import PassiveAnalyzer, AnalyzerResult
-from passive.spatial_analyzer.spatial_analyzer import SpatialAnalyzer
 from passive.frequency_analyzer.frequency_analyzer import FrequencyAnalyzer
-from passive.temporal_analyzer.temporal_analyzer import TemporalAnalyzer
-from passive.detector_profiles import DetectorProfile, BASELINE_PROFILE
-from passive.analyzer_registry import ANALYZER_CLASSES
+from passive.detector_profiles import DetectorProfile, BASELINE_PROFILE, DETECTOR_REGISTRY
 
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
@@ -59,7 +56,7 @@ class PassiveRunner:
         self._workers: dict[str, PassiveAnalyzer] = {}
         
         for detector_name in self.detector_profile.enabled_detectors:
-            analyzer_class = ANALYZER_CLASSES[detector_name]
+            analyzer_class = DETECTOR_REGISTRY[detector_name]
             new_worker = analyzer_class(queue_size=analyzer_class.DEFAULT_QUEUE_SIZE, device=DEVICE)
             self._workers[detector_name] = new_worker
         

@@ -4,12 +4,23 @@ Author: Štefan Ftorek, 2026
 
 from dataclasses import dataclass
 import math
+from passive.passive_analyzer import PassiveAnalyzer
+from passive.spatial_analyzer.spatial_analyzer import SpatialAnalyzer
+from passive.temporal_analyzer.temporal_analyzer import TemporalAnalyzer
 
-# Immutable set of supported detectors
-SUPPORTED_DETECTORS: frozenset[str] = frozenset({"ucf", "cvit2"})
+# This is a registry containing the identificators of registered
+# detector modules mapped to their adapter classes.
+# It is used to both store supported detector identifiers
+# and retrieve their respective classes during initialization.
+DETECTOR_REGISTRY: dict[str, type[PassiveAnalyzer]] = {
+    "ucf": SpatialAnalyzer,
+    "cvit2": TemporalAnalyzer,
+    # "frequency": FrequencyAnalyzer, # This analyzer is unregistered so far, since it is a stub
+}
 
-# Supported policies with their corresponding detector set
-POLICY_DETECTORS: dict[str, frozenset[str]] = {
+# Similar to DETECTOR_REGISTRY, stores supported decision policies
+# and their compatible set of detectors.
+POLICY_REGISTRY: dict[str, frozenset[str]] = {
     "original": frozenset({"ucf", "cvit2"}),
     "ucf_only": frozenset({"ucf"}),
 }
@@ -40,7 +51,7 @@ class DetectorProfile:
             raise ValueError("Duplicate detectors defined in the profile")
         
         # Set difference to detect unsupported detectors
-        unsupported_detectors = unique_detectors - SUPPORTED_DETECTORS
+        unsupported_detectors = unique_detectors - DETECTOR_REGISTRY.keys()
         if unsupported_detectors:
             raise ValueError(
                 f"Unsupported detectors: {sorted(unsupported_detectors)}"
@@ -65,11 +76,11 @@ class DetectorProfile:
 
         # Check if there is a valid set of detectors to be used with the policy,
         # otherwise the policy is unsupported
-        required_detectors = POLICY_DETECTORS.get(self.decision_policy)
+        required_detectors = POLICY_REGISTRY.get(self.decision_policy)
         if required_detectors is None:
             raise ValueError(
                 f"Unknown decision policy {self.decision_policy!r}. "
-                f"Available policies: {sorted(POLICY_DETECTORS)}"
+                f"Available policies: {sorted(POLICY_REGISTRY)}"
             )
 
         # If these don't match, it means that the policy is not supported for this detector combination
